@@ -1,0 +1,27 @@
+name: Patch runner
+
+on:
+  push:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: github.repository_owner == 'gan258456'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Apply config patch
+        run: |
+          if [ -f patch2.py ]; then python3 patch2.py; else echo "no patch script"; fi
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config
+          if git diff --cached --quiet; then echo "no changes"; else git commit -m "chore: 允许720p源并补充港澳台频道模板" && git push; fi
