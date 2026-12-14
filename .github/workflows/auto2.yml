@@ -1,0 +1,87 @@
+name: Auto refresh & generate
+
+# 每日自动更新：刷新 iptv-org 直播源 -> 生成播放列表 -> 发布到 GitHub Pages
+# 订阅地址（每次运行后自动更新）：
+#   https://gan258456.github.io/iptv-api/result.m3u
+#   https://gan258456.github.io/iptv-api/result.txt
+
+on:
+  push:
+    paths:
+      - '.github/workflows/auto.yml'
+  schedule:
+    # 每天 16:10 UTC（北京时间 00:10）自动执行
+    - cron: '10 16 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: playlist-daily-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Refresh iptv-org sources
+        run: python3 scripts/fetch_iptv_org.py
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          update-environment: true
+          cache: pipenv
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip pipenv
+          pipenv --python 3.14
+          pipenv install --deploy
+
+      - name: Generate playlist
+        id: generate
+        env:
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          pages_base_url="${PAGES_BASE_URL%/}"
+          echo "pages_base_url=$pages_base_url" >> "$GITHUB_OUTPUT"
+          IPTV_API_ARTIFACT_BASE_URL="$pages_base_url" pipenv run dev
+
+      - name: Prepare pages site
+        run: |
+          final_file="$(pipenv run python -c 'from utils.config import config; print(config.final_file)')"
+          pipenv run python scripts/publish_results.py \
+            --final-file "$final_file" \
+            --destination release-assets \
+            --pages-destination pages-site \
+            --pages-base-url "${{ steps.generate.outputs.pages_base_url }}"
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: pages-site
+
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
