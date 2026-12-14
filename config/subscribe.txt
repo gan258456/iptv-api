@@ -5,8 +5,8 @@
 # 由 scripts/fetch_iptv_org.py 在工作流中自动拉取 cn/hk/tw/mo 列表并归一化频道名，
 # 写入 config/local/iptv-org.txt，随每次运行自动更新，无需在此重复配置。
 # 下面两个是中文频道的补充源，用于补齐 iptv-org 缺失的卫视与广东地方台。
-https://raw.githubusercontent.com/zbefine/iptv/main/iptv.m3u
-https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u
 
 [WHITELIST]
+https://raw.githubusercontent.com/zbefine/iptv/main/iptv.m3u
+https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u
 # 以下是订阅源的“白名单”，白名单内的订阅源获取的接口不参与测速，且优先保留。
