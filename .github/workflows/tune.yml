@@ -1,0 +1,38 @@
+name: Tune config
+
+on:
+  push:
+    paths:
+      - '.github/workflows/tune.yml'
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  tune:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: 开启补偿机制，避免频道结果为空
+        run: |
+          sed -i 's/^open_supply = False/open_supply = True/' config/config.ini
+          sed -i 's/^speed_test_mode = quick/speed_test_mode = quick/' config/config.ini
+          grep -n '^open_supply' config/config.ini
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config/config.ini
+          if git diff --cached --quiet; then echo "no changes"; else git commit -m "tune: 开启补偿机制，避免频道结果为空" && git push; fi
+
+      - name: Trigger generation
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sleep 5
+          gh workflow run daily.yml --repo "$GITHUB_REPOSITORY" --ref master
