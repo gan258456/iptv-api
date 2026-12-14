@@ -1,0 +1,40 @@
+name: Whitelist subscribe sources
+
+on:
+  push:
+    paths:
+      - '.github/workflows/tune3.yml'
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  tune:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: 把中文补充源加入白名单（免测速保留）
+        run: |
+          set -e
+          sed -i '\#^https://raw.githubusercontent.com/zbefine/iptv/main/iptv.m3u$#d' config/subscribe.txt
+          sed -i '\#^https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u$#d' config/subscribe.txt
+          sed -i '/^\[WHITELIST\]$/a https://raw.githubusercontent.com/zbefine/iptv/main/iptv.m3u\nhttps://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u' config/subscribe.txt
+          cat config/subscribe.txt
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config/subscribe.txt
+          if git diff --cached --quiet; then echo "no changes"; else git commit -m "tune: 中文补充源加入白名单，绕过海外测速误杀" && git push; fi
+
+      - name: Trigger generation
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sleep 8
+          gh workflow run daily.yml --repo "$GITHUB_REPOSITORY" --ref master
