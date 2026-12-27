@@ -96,6 +96,17 @@ jobs:
           echo "pages_base_url=$pages_base_url" >> "$GITHUB_OUTPUT"
           IPTV_API_ARTIFACT_BASE_URL="$pages_base_url" pipenv run dev
 
+      - name: Inject Migu sports groups
+        id: migu
+        env:
+          MIGU_USERID: ${{ secrets.MIGU_USERID }}
+          MIGU_TOKEN: ${{ secrets.MIGU_TOKEN }}
+        run: |
+          python3 scripts/migu_sports.py --out output/sports --rate 3 --workers 8 \
+            --merge output/result.txt output/result.m3u \
+                    output/ipv4/result.txt output/ipv4/result.m3u \
+                    output/ipv6/result.txt output/ipv6/result.m3u
+
       - name: Create release metadata
         id: release
         run: |
