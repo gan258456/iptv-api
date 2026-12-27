@@ -98,6 +98,7 @@ jobs:
 
       - name: Inject Migu sports groups
         id: migu
+        continue-on-error: true          # 咪咕接口不可达时不拖垮整条生成流程
         env:
           MIGU_USERID: ${{ secrets.MIGU_USERID }}
           MIGU_TOKEN: ${{ secrets.MIGU_TOKEN }}
