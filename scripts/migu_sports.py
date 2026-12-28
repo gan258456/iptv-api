@@ -378,9 +378,23 @@ def main():
     ap.add_argument("--rate", type=int, default=3, help="清晰度：2 标清 / 3 高清720 / 4 蓝光1080 / 7 原画 / 9 4K")
     ap.add_argument("--workers", type=int, default=8, help="取流并发数，默认 8")
     ap.add_argument("--dry-run", action="store_true", help="只列频道、不取流")
+    ap.add_argument("--no-fetch", action="store_true", help="不取流，只把 --out 里已有的分组合并进 result")
     ap.add_argument("--ua-header", action="store_true", help="m3u 每条加 #EXTVLCOPT UA")
     ap.add_argument("--merge", nargs="*", default=None, help="追加到指定 result.txt / result.m3u")
     args = ap.parse_args()
+
+    if args.no_fetch:
+        txt_path = os.path.join(args.out, "migu-sports.txt")
+        m3u_path = os.path.join(args.out, "migu-sports.m3u")
+        if not (os.path.isfile(txt_path) and os.path.isfile(m3u_path)):
+            print("[fatal] --no-fetch 需要 {} 下已有 migu-sports.txt/.m3u".format(args.out), file=sys.stderr)
+            return 2
+        with open(txt_path, "r", encoding="utf-8") as fp:
+            count = sum(1 for ln in fp if ln.strip() and not ln.strip().endswith(",#genre#"))
+        print("[migu] --no-fetch：直接复用 {} 条体育条目（{}）".format(count, args.out))
+        if args.merge:
+            merge_into(args.merge, txt_path, m3u_path, prefix=args.prefix)
+        return 0
 
     user_id = os.environ.get("MIGU_USERID", "").strip()
     token = os.environ.get("MIGU_TOKEN", "").strip()
