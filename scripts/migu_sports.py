@@ -50,6 +50,10 @@ CST = timezone(timedelta(hours=8))
 REPLAY_SKIP = re.compile(r".*集锦|训练.*")
 REPLAY_KEEP = re.compile(r".*回放|赛.*")
 
+# 强制不走 http_proxy/https_proxy：在自建 runner 上挂代理连 GitHub 时，
+# 咪咕请求如果也走代理，出口 IP 变成境外，会被 CDN 判 COPYRIGHT_AREA_INVALID。
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
 UA = "okhttp/4.9.0"
 HEADERS_COMMON = {
     "AppVersion": "2600037000",   # 必须用长版本号，否则回 WUDALIANSAI_FUFEI_VERSION_UPGRADE
@@ -66,7 +70,7 @@ def fetch_json(url, headers=None, timeout=20, retries=2):
     for attempt in range(retries + 1):
         req = urllib.request.Request(url, headers=headers or HEADERS_COMMON)
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with _OPENER.open(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8", "ignore"))
         except Exception as exc:                     # 网络抖动 / 风控 / 非 JSON
             last = exc
